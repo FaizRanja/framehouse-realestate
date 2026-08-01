@@ -31,11 +31,13 @@ export function formatDate(dateString: string): string {
  */
 export function getMediaUrl(url: string | undefined | null): string {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-    return url;
+  if (url.startsWith('blob:')) return url;
+  
+  // Clean localhost:5000 URLs to relative path so it loads directly from static hosting
+  let cleanUrl = url.replace(/^http:\/\/localhost:5000/i, '');
+  if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')) {
+    return cleanUrl;
   }
-  const baseUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
-  const cleanBase = baseUrl.replace(/\/api\/?$/, '');
-  const cleanPath = url.startsWith('/') ? url : `/${url}`;
-  return `${cleanBase}${cleanPath}`;
+  
+  return cleanUrl.startsWith('/') ? cleanUrl : `/${cleanUrl}`;
 }
