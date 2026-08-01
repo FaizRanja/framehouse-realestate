@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SUPERADMIN
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL_SENT
+  WON
+  LOST
+}
+
+model AdminUser {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role       @default(ADMIN)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  notes        LeadNote[]
+
+  @@map("admin_users")
+}
+
+model Project {
+  id           String   @id @default(uuid())
+  title        String
+  slug         String   @unique
+  category     String   // Luxury, Modern, Residential, Commercial, Social Reels
+  propertyType String   // Estate, Penthouse, Modern Villa, Waterfront, Historic
+  description  String   @db.Text
+  thumbnailUrl String
+  videoUrl     String
+  duration     String   // e.g. "45 sec"
+  location     String   // e.g. "Beverly Hills, CA"
+  deliverables String   @db.Text // JSON string array of deliverables
+  featured     Boolean  @default(false)
+  published    Boolean  @default(true)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  media        Media[]
+
+  @@map("projects")
+}
+
+model Lead {
+  id                 String     @id @default(uuid())
+  fullName           String
+  email              String
+  phone              String
+  company            String?
+  propertyAddress    String
+  propertyType       String
+  listingPrice       String?
+  photoCount         String?
+  desiredVideoType   String
+  desiredDeliveryDate String?
+  message            String?    @db.Text
+  hasMediaRight      Boolean    @default(true)
+  status             LeadStatus @default(NEW)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  notes              LeadNote[]
+
+  @@map("leads")
+}
+
+model LeadNote {
+  id        String    @id @default(uuid())
+  leadId    String
+  lead      Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    AdminUser @relation(fields: [authorId], references: [id])
+  content   String    @db.Text
+  createdAt DateTime  @default(now())
+
+  @@map("lead_notes")
+}
+
+model Testimonial {
+  id          String   @id @default(uuid())
+  clientName  String
+  clientRole  String   // e.g. Luxury Realtor, Real Estate Broker
+  brokerage   String   // e.g. Compass, Sotheby's International Realty
+  avatarUrl   String?
+  rating      Int      @default(5)
+  content     String   @db.Text
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("testimonials")
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  title       String
+  icon        String   // Lucide icon name string
+  shortDesc   String   @db.Text
+  fullDesc    String   @db.Text
+  features    String   @db.Text // JSON string array of features
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("services")
+}
+
+model PricingPlan {
+  id           String   @id @default(uuid())
+  name         String
+  price        String
+  billingCycle String   // "one-time" or "monthly"
+  subtitle     String
+  badge        String?
+  features     String   @db.Text // JSON string array
+  isPopular    Boolean  @default(false)
+  published    Boolean  @default(true)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("pricing_plans")
+}
+
+model Media {
+  id           String   @id @default(uuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  storageKey   String?
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@map("media")
+}
+
+model SiteSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String   @db.Text // JSON string or text value
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String   // LEAD_NEW, SYSTEM, PROJECT_CREATED
+  title     String
+  message   String   @db.Text
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
