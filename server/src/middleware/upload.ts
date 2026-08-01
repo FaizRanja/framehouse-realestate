@@ -40,7 +40,7 @@ const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterC
 export const uploadMiddleware = multer({
   storage,
   limits: {
-    fileSize: config.maxFileSizeMb * 1024 * 1024,
+    fileSize: (config.maxFileSizeMb || 2048) * 1024 * 1024,
   },
   fileFilter,
 });

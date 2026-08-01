@@ -16,7 +16,7 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'fallback_secret_key_framehouse_2026',
   uploadProvider: process.env.UPLOAD_PROVIDER || 'local',
   uploadDir: path.join(__dirname, '../../uploads'),
-  maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '50', 10),
+  maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '2048', 10),
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',

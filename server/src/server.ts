@@ -33,9 +33,9 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Body Parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Body Parsing (Large Video File Support up to 2GB)
+app.use(express.json({ limit: '2048mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2048mb' }));
 
 // Static uploads directory serving (with CORS + video streaming Range support)
 app.use('/uploads', (req, res, next) => {
