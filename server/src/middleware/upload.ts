@@ -37,10 +37,8 @@ const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterC
   }
 };
 
+// Multer configured with NO file size limits for unlimited video size uploads
 export const uploadMiddleware = multer({
   storage,
-  limits: {
-    fileSize: (config.maxFileSizeMb || 2048) * 1024 * 1024,
-  },
   fileFilter,
 });
