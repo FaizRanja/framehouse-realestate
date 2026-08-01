@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, CheckCircle2, ArrowRight, Sparkles, MapPin, Clock, Volume2, VolumeX, Film } from 'lucide-react';
+import { X, CheckCircle2, ArrowRight, Sparkles, MapPin, Clock, Volume2, VolumeX, Film, Play, Pause } from 'lucide-react';
 import { Project } from '../../types';
 import { parseJsonArray, getMediaUrl } from '../../lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -13,22 +13,49 @@ interface VideoModalProps {
 export const VideoModal: React.FC<VideoModalProps> = ({ project, onClose }) => {
   const navigate = useNavigate();
   const [isMuted, setIsMuted] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Prevent background page scrolling while modal is open
+  const videoSrc = project ? getMediaUrl(project.videoUrl) : '';
+  const posterSrc = project ? getMediaUrl(project.thumbnailUrl) : '';
+
   useEffect(() => {
     if (project) {
       document.body.style.overflow = 'hidden';
+      setIsPlaying(true);
     }
     return () => {
       document.body.style.overflow = 'unset';
     };
   }, [project]);
 
+  useEffect(() => {
+    if (videoRef.current && videoSrc) {
+      videoRef.current.play().catch(() => {
+        // Handle browser autoplay policy by muting initially if sound auto-play is blocked
+        if (videoRef.current) {
+          videoRef.current.muted = true;
+          setIsMuted(true);
+          videoRef.current.play().catch(() => setIsPlaying(false));
+        }
+      });
+    }
+  }, [videoSrc]);
+
   if (!project) return null;
 
   const deliverables = parseJsonArray(project.deliverables);
-  const videoSrc = getMediaUrl(project.videoUrl);
-  const posterSrc = getMediaUrl(project.thumbnailUrl);
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      }
+    }
+  };
 
   const handleCTA = () => {
     onClose();
@@ -47,7 +74,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({ project, onClose }) => {
           className="fixed inset-0 bg-black/90 backdrop-blur-2xl"
         />
 
-        {/* Centered Fit-To-Screen Modal Window */}
+        {/* Centered Modal Window */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -75,9 +102,10 @@ export const VideoModal: React.FC<VideoModalProps> = ({ project, onClose }) => {
             </button>
           </div>
 
-          {/* Direct HTML5 Video Player Container */}
-          <div className="relative bg-black w-full overflow-hidden group shrink-0 flex items-center justify-center">
+          {/* HTML5 Video Player Container */}
+          <div className="relative bg-black w-full overflow-hidden group shrink-0 flex items-center justify-center min-h-[260px] sm:min-h-[360px]">
             <video
+              ref={videoRef}
               key={videoSrc}
               src={videoSrc}
               poster={posterSrc}
@@ -86,12 +114,29 @@ export const VideoModal: React.FC<VideoModalProps> = ({ project, onClose }) => {
               muted={isMuted}
               playsInline
               preload="auto"
-              className="w-full max-h-[55vh] object-contain"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              className="w-full max-h-[55vh] object-contain cursor-pointer"
+              onClick={togglePlay}
             />
+
+            {/* Floating Play Overlay Button if paused */}
+            {!isPlaying && (
+              <button
+                onClick={togglePlay}
+                className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-gold-500 text-black flex items-center justify-center shadow-glow-gold z-20 hover:scale-110 transition-transform"
+              >
+                <Play className="w-8 h-8 fill-current translate-x-0.5" />
+              </button>
+            )}
 
             {/* Sound Toggle Floating Button */}
             <button
-              onClick={() => setIsMuted(!isMuted)}
+              onClick={() => {
+                const nextMuted = !isMuted;
+                setIsMuted(nextMuted);
+                if (videoRef.current) videoRef.current.muted = nextMuted;
+              }}
               className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full bg-black/80 text-gold-400 hover:bg-gold-500 hover:text-black font-semibold text-xs border border-gold-500/40 backdrop-blur-md flex items-center gap-1.5 transition-colors"
             >
               {isMuted ? (

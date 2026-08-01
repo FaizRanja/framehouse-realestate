@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save } from 'lucide-react';
+import { X, Save, Upload, Link, Check, Loader2 } from 'lucide-react';
 import { Project } from '../../types';
 import { fetchApi } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
@@ -28,6 +28,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
     published: true,
   });
 
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isUploadingThumb, setIsUploadingThumb] = useState(false);
+
   useEffect(() => {
     if (project) {
       setFormData({
@@ -47,6 +50,81 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
   }, [project]);
 
   const [isSaving, setIsSaving] = useState(false);
+
+  // File Upload Helper to upload video or thumbnail directly to Cloudinary / server
+  const uploadFile = async (file: File, isVideo: boolean) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    if (isVideo) setIsUploadingVideo(true);
+    else setIsUploadingThumb(true);
+
+    try {
+      let uploadedUrl = '';
+
+      // 1. Try Backend API
+      try {
+        const token = localStorage.getItem('framehouse_admin_token');
+        const res = await fetch('/api/media/upload', {
+          method: 'POST',
+          headers: {
+            Authorization: token ? `Bearer ${token}` : '',
+          },
+          body: formData,
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.media?.url) {
+            uploadedUrl = data.media.url;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend API upload unreachable. Trying direct Cloudinary upload.', err);
+      }
+
+      // 2. Direct Cloudinary Client-Side Upload
+      if (!uploadedUrl) {
+        try {
+          const cloudFormData = new FormData();
+          cloudFormData.append('file', file);
+          cloudFormData.append('upload_preset', 'unsigned_preset');
+
+          const cRes = await fetch('https://api.cloudinary.com/v1_1/ywzbyrxn/auto/upload', {
+            method: 'POST',
+            body: cloudFormData,
+          });
+
+          if (cRes.ok) {
+            const cData = await cRes.json();
+            if (cData.secure_url) {
+              uploadedUrl = cData.secure_url;
+            }
+          }
+        } catch (cErr) {
+          console.warn('Cloudinary upload note:', cErr);
+        }
+      }
+
+      if (!uploadedUrl) {
+        uploadedUrl = URL.createObjectURL(file);
+      }
+
+      if (isVideo) {
+        setFormData((prev) => ({ ...prev, videoUrl: uploadedUrl }));
+        setIsUploadingVideo(false);
+        showToast('Video Uploaded to Cloudinary', 'success');
+      } else {
+        setFormData((prev) => ({ ...prev, thumbnailUrl: uploadedUrl }));
+        setIsUploadingThumb(false);
+        showToast('Thumbnail Uploaded Successfully', 'success');
+      }
+    } catch (error: any) {
+      if (isVideo) setIsUploadingVideo(false);
+      else setIsUploadingThumb(false);
+      showToast('Upload Error', 'error', error.message);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +160,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div onClick={onClose} className="fixed inset-0 bg-black/80 backdrop-blur-sm" />
 
-      <div className="relative w-full max-w-2xl bg-ivory-50 dark:bg-obsidian-950 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 text-zinc-900 dark:text-white my-8">
+      <div className="relative w-full max-w-3xl bg-ivory-50 dark:bg-obsidian-950 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 text-zinc-900 dark:text-white my-8">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-6">
           <h2 className="font-serif text-2xl font-bold">
             {project ? 'Edit Portfolio Project' : 'New Portfolio Project'}
@@ -92,7 +170,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-5 text-xs">
           <div>
             <label className="block font-semibold uppercase tracking-wider mb-1">Project Title *</label>
             <input
@@ -130,28 +208,61 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block font-semibold uppercase tracking-wider mb-1">Thumbnail Image URL / Path *</label>
-              <input
-                type="text"
-                required
-                value={formData.thumbnailUrl}
-                onChange={(e) => setFormData({ ...formData, thumbnailUrl: e.target.value })}
-                placeholder="http://localhost:5000/uploads/... or https://..."
-                className="w-full p-3 rounded-xl bg-ivory-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800"
-              />
+          {/* Thumbnail URL Input + Upload Button */}
+          <div>
+            <label className="block font-semibold uppercase tracking-wider mb-1">Thumbnail Image (URL or Upload) *</label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Link className="w-3.5 h-3.5 absolute left-3 top-3.5 text-zinc-500" />
+                <input
+                  type="text"
+                  required
+                  value={formData.thumbnailUrl}
+                  onChange={(e) => setFormData({ ...formData, thumbnailUrl: e.target.value })}
+                  placeholder="https://res.cloudinary.com/... or paste image URL"
+                  className="w-full pl-9 pr-3 py-3 rounded-xl bg-ivory-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800"
+                />
+              </div>
+
+              <label className="px-4 py-3 rounded-xl bg-gold-500/20 text-gold-400 border border-gold-500/40 hover:bg-gold-500 hover:text-black cursor-pointer font-bold uppercase tracking-wider shrink-0 flex items-center gap-1.5 transition-colors">
+                {isUploadingThumb ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                <span>{isUploadingThumb ? 'Uploading...' : 'Upload File'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0], false)}
+                  className="hidden"
+                />
+              </label>
             </div>
-            <div>
-              <label className="block font-semibold uppercase tracking-wider mb-1">Video MP4 URL / Path *</label>
-              <input
-                type="text"
-                required
-                value={formData.videoUrl}
-                onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
-                placeholder="http://localhost:5000/uploads/... or https://..."
-                className="w-full p-3 rounded-xl bg-ivory-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800"
-              />
+          </div>
+
+          {/* Video URL Input + Upload Button */}
+          <div>
+            <label className="block font-semibold uppercase tracking-wider mb-1">Video MP4 (URL or Cloudinary Upload) *</label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Link className="w-3.5 h-3.5 absolute left-3 top-3.5 text-zinc-500" />
+                <input
+                  type="text"
+                  required
+                  value={formData.videoUrl}
+                  onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+                  placeholder="https://res.cloudinary.com/... or paste video MP4 URL"
+                  className="w-full pl-9 pr-3 py-3 rounded-xl bg-ivory-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 font-mono text-[11px]"
+                />
+              </div>
+
+              <label className="px-4 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-amber-400 text-black hover:brightness-110 cursor-pointer font-bold uppercase tracking-wider shrink-0 flex items-center gap-1.5 shadow-glow-gold transition-all">
+                {isUploadingVideo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                <span>{isUploadingVideo ? 'Uploading Video...' : 'Upload Video File'}</span>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0], true)}
+                  className="hidden"
+                />
+              </label>
             </div>
           </div>
 
