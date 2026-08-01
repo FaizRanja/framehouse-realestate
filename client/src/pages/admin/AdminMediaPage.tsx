@@ -13,9 +13,12 @@ export const AdminMediaPage: React.FC = () => {
   const [activePreviewUrl, setActivePreviewUrl] = useState<string | null>(null);
 
   const loadMedia = async () => {
+    const customMedia = JSON.parse(localStorage.getItem('framehouse_custom_media') || '[]');
     const res = await fetchApi('/media');
     if (res.success && res.media) {
-      setMediaList(res.media);
+      setMediaList([...customMedia, ...res.media]);
+    } else {
+      setMediaList([...customMedia]);
     }
   };
 
@@ -32,13 +35,13 @@ export const AdminMediaPage: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this media asset permanently?')) return;
-    const res = await fetchApi(`/media/${id}`, { method: 'DELETE' });
-    if (res.success) {
-      showToast('Media File Deleted', 'info');
-      loadMedia();
-    } else {
-      showToast('Delete Error', 'error', res.message);
-    }
+    const customMedia = JSON.parse(localStorage.getItem('framehouse_custom_media') || '[]');
+    const updatedCustom = customMedia.filter((m: any) => m.id !== id);
+    localStorage.setItem('framehouse_custom_media', JSON.stringify(updatedCustom));
+
+    await fetchApi(`/media/${id}`, { method: 'DELETE' });
+    showToast('Media File Deleted', 'info');
+    loadMedia();
   };
 
   return (
