@@ -33,12 +33,12 @@ export const uploadMedia = async (req: Request, res: Response) => {
 
     const { projectId } = req.body;
     const file = req.file;
-    const publicUrl = StorageService.getPublicUrl(file.filename);
+    const { url: publicUrl, filename: savedFilename } = await StorageService.processUpload(file.filename);
 
     try {
       const media = await prisma.media.create({
         data: {
-          filename: file.filename,
+          filename: savedFilename,
           originalName: file.originalname,
           mimeType: file.mimetype,
           size: file.size,
@@ -55,7 +55,7 @@ export const uploadMedia = async (req: Request, res: Response) => {
     } catch {
       const newMedia = {
         id: `media-${Date.now()}`,
-        filename: file.filename,
+        filename: savedFilename,
         originalName: file.originalname,
         mimeType: file.mimetype,
         size: file.size,

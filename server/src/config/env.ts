@@ -17,4 +17,10 @@ export const config = {
   uploadProvider: process.env.UPLOAD_PROVIDER || 'local',
   uploadDir: path.join(__dirname, '../../uploads'),
   maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '50', 10),
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    url: process.env.CLOUDINARY_URL || '',
+  },
 };
