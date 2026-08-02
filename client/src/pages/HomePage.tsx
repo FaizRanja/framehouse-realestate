@@ -38,7 +38,7 @@ export const HomePage: React.FC = () => {
 
       if (projRes.success && projRes.projects) setProjects(projRes.projects);
       if (servRes.success && servRes.services) setServices(servRes.services);
-      if (priceRes.success && priceRes.plans) setPricingPlans(priceRes.plans);
+      if (priceRes.success && (priceRes.plans || priceRes.pricing)) setPricingPlans(priceRes.plans || priceRes.pricing);
       if (testRes.success && testRes.testimonials) setTestimonials(testRes.testimonials);
       if (setRes.success && setRes.settings) setSettings(setRes.settings);
     };

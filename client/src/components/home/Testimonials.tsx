@@ -1,8 +1,11 @@
 import React from 'react';
 import { Star, Quote } from 'lucide-react';
 import { Testimonial } from '../../types';
+import { FALLBACK_TESTIMONIALS } from '../../lib/api';
 
 export const Testimonials: React.FC<{ testimonials: Testimonial[] }> = ({ testimonials }) => {
+  const displayTestimonials = (testimonials && testimonials.length > 0 ? testimonials : FALLBACK_TESTIMONIALS) as Testimonial[];
+
   return (
     <section className="py-24 bg-ivory-50 dark:bg-obsidian-950 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -19,7 +22,7 @@ export const Testimonials: React.FC<{ testimonials: Testimonial[] }> = ({ testim
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {testimonials.slice(0, 6).map((t) => (
+          {displayTestimonials.slice(0, 6).map((t) => (
             <div
               key={t.id}
               className="bg-ivory-100 dark:bg-obsidian-900 border border-zinc-200 dark:border-zinc-800/80 rounded-2xl p-8 flex flex-col justify-between hover:border-gold-500/50 transition-all duration-300 shadow-sm hover:shadow-xl"

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Project } from '../../types';
 import { PortfolioCard } from './PortfolioCard';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FALLBACK_PROJECTS } from '../../lib/api';
 
 interface PortfolioGridProps {
   projects: Project[];
@@ -9,11 +10,12 @@ interface PortfolioGridProps {
 }
 
 export const PortfolioGrid: React.FC<PortfolioGridProps> = ({ projects, onSelectProject }) => {
+  const displayProjects = (projects && projects.length > 0 ? projects : FALLBACK_PROJECTS) as Project[];
   const [activeCategory, setActiveCategory] = useState<string>('All');
 
   const categories = ['All', 'Luxury', 'Modern', 'Residential', 'Commercial', 'Social Reels'];
 
-  const filteredProjects = projects.filter((p) => {
+  const filteredProjects = displayProjects.filter((p) => {
     if (activeCategory === 'All') return true;
     return p.category === activeCategory;
   });

@@ -10,7 +10,7 @@ export const PricingPage: React.FC = () => {
 
   useEffect(() => {
     fetchApi('/pricing').then((res) => {
-      if (res.success && res.plans) setPlans(res.plans);
+      if (res.success && (res.plans || res.pricing)) setPlans(res.plans || res.pricing);
     });
   }, []);
 

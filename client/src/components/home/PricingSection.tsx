@@ -1,8 +1,11 @@
 import React from 'react';
 import { PricingPlan } from '../../types';
 import { PricingCard } from './PricingCard';
+import { FALLBACK_PRICING } from '../../lib/api';
 
 export const PricingSection: React.FC<{ plans: PricingPlan[] }> = ({ plans }) => {
+  const displayPlans = (plans && plans.length > 0 ? plans : FALLBACK_PRICING) as PricingPlan[];
+
   return (
     <section id="pricing" className="py-24 bg-pearl-50 dark:bg-obsidian-950 transition-colors relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -19,7 +22,7 @@ export const PricingSection: React.FC<{ plans: PricingPlan[] }> = ({ plans }) =>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-          {plans.map((plan) => (
+          {displayPlans.map((plan) => (
             <PricingCard key={plan.id} plan={plan} />
           ))}
         </div>
